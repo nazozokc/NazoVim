@@ -78,7 +78,9 @@ export function remove() {
   const bin = binDir();
   const own = join(bin, APPNAME);
   if (existsSync(own) || isSymlink(own)) {
-    rmSync(own, { force: true });
+    // A junction (used on Windows) needs recursive removal; Node unlinks the
+    // reparse point itself and never follows it into the target.
+    rmSync(own, { recursive: true, force: true });
     removed.push(own);
   }
   const nvim = join(bin, "nvim");

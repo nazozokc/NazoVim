@@ -51,11 +51,12 @@
 
 ## 📋 Requirements
 
-| 必須                                    | バージョン         |
-| --------------------------------------- | ------------------ |
-| Neovim                                  | 0.10+              |
-| Git                                     | any                |
-| [Nerd Font](https://www.nerdfonts.com/) | アイコン表示に必要 |
+| 必須                                    | バージョン              |
+| --------------------------------------- | ----------------------- |
+| OS                                      | Linux / macOS / Windows |
+| Neovim                                  | 0.10+                   |
+| Git                                     | any                     |
+| [Nerd Font](https://www.nerdfonts.com/) | アイコン表示に必要      |
 
 | 推奨             | 用途                                   |
 | ---------------- | -------------------------------------- |
@@ -90,6 +91,7 @@ nix run github:NazoVim-org/NazoVim
 npx nazovim
 ```
 
+Linux / macOS / Windows で動作します（CI で全 OS を検証）。
 `nvim` が PATH に必要です（Neovim 本体はインストール済みのものを使います）。
 別の実行ファイルを使う場合は `NAZOVIM_NVIM=/path/to/nvim npx nazovim` を指定します。
 設定は `~/.config/nazovim` に展開され、既存のNeovim設定を汚しません。
@@ -100,6 +102,23 @@ Nix 版と data ディレクトリ（`~/.local/share/nazovim`）を共有する�
 npx nazovim --version   # ランチャーのバージョン
 npx nazovim -- --version # Neovim に渡す
 ```
+
+#### Windows
+
+> Neovim 本体は別途インストールが必要です（例: `winget install Neovim.Neovim`）。
+
+- PATH の `nvim.exe` を自動検出し、`PATHEXT` の `.exe` / `.cmd` / `.bat` に対応します。
+  `NAZOVIM_NVIM="C:\Program Files\Neovim\bin\nvim.exe"` のように明示指定もできます（引用符付きでも可）。
+- 設定は `%USERPROFILE%\.config\nazovim`、プラグインは
+  `%USERPROFILE%\.local\share\nazovim-data`、state は
+  `%USERPROFILE%\.local\state\nazovim-data` に展開されます。
+  Neovim が Windows で `NVIM_APPNAME` に `-data` を付けるため、data/state だけ名前が異なります。
+- `XDG_CONFIG_HOME` / `XDG_DATA_HOME` / `XDG_STATE_HOME` / `XDG_BIN_HOME` を設定すると、
+  その配下に切り替わります。ランチャーは利用中の base をそのまま Neovim に渡します。
+- `npx nazovim remove` は上記 3 ディレクトリ（旧 APPNAME を含む）と bin shim を削除します。
+
+Linux / macOS では data / state にも `-data` は付かず、
+`~/.local/share/nazovim` / `~/.local/state/nazovim` になります。
 
 ### 方法3: Clone（Nix 不要）
 
@@ -139,6 +158,8 @@ npx nazovim remove
 - 旧 APPNAME の `~/.config/nvim-nazozokc` /
   `~/.local/share/nvim-nazozokc` / `~/.local/state/nvim-nazozokc`
 - `~/.local/bin/nazovim` と、NazoVim を指す `~/.local/bin/nvim` の symlink
+
+Windows では data / state のディレクトリ名に `-data` が付きます。
 
 Nix 版が作った config symlink は link だけを外し、link 先（Nix store）は残します。
 他のツールの `nvim` 実行ファイルは削除しません。

@@ -40,18 +40,19 @@ function sandbox() {
       nvim,
       [
         "@echo off",
-        `echo APPNAME=%NVIM_APPNAME%>> "%FAKE_NVIM_LOG%"`,
-        `echo CONFIG=%XDG_CONFIG_HOME%>> "%FAKE_NVIM_LOG%"`,
-        `echo DATA=%XDG_DATA_HOME%>> "%FAKE_NVIM_LOG%"`,
-        `echo AUTO=%NAZOVIM_AUTO_INSTALL%>> "%FAKE_NVIM_LOG%"`,
-        `for %%A in (%*) do echo ARG=%%~A>> "%FAKE_NVIM_LOG%"`,
+        `echo APPNAME=%NVIM_APPNAME% >> "%FAKE_NVIM_LOG%"`,
+        `echo CONFIG=%XDG_CONFIG_HOME% >> "%FAKE_NVIM_LOG%"`,
+        `echo DATA=%XDG_DATA_HOME% >> "%FAKE_NVIM_LOG%"`,
+        `echo STATE=%XDG_STATE_HOME% >> "%FAKE_NVIM_LOG%"`,
+        `echo AUTO=%NAZOVIM_AUTO_INSTALL% >> "%FAKE_NVIM_LOG%"`,
+        `for %%A in (%*) do echo ARG=%%~A >> "%FAKE_NVIM_LOG%"`,
         "",
       ].join("\r\n"),
     );
   } else {
     writeFileSync(
       nvim,
-      `#!/bin/sh\n{ printf 'APPNAME=%s\\n' "$NVIM_APPNAME"; printf 'CONFIG=%s\\n' "$XDG_CONFIG_HOME"; printf 'DATA=%s\\n' "$XDG_DATA_HOME"; printf 'AUTO=%s\\n' "$NAZOVIM_AUTO_INSTALL"; printf 'ARG=%s\\n' "$@"; } > "$FAKE_NVIM_LOG"\n`,
+      `#!/bin/sh\n{ printf 'APPNAME=%s\\n' "$NVIM_APPNAME"; printf 'CONFIG=%s\\n' "$XDG_CONFIG_HOME"; printf 'DATA=%s\\n' "$XDG_DATA_HOME"; printf 'STATE=%s\\n' "$XDG_STATE_HOME"; printf 'AUTO=%s\\n' "$NAZOVIM_AUTO_INSTALL"; printf 'ARG=%s\\n' "$@"; } > "$FAKE_NVIM_LOG"\n`,
       { mode: 0o755 },
     );
     chmodSync(nvim, 0o755);
@@ -94,6 +95,7 @@ test("deploys config, seeds lockfile and passes argv to nvim", () => {
     assert.match(log, /APPNAME=nazovim/);
     assert.ok(log.includes(`CONFIG=${box.config}`), log);
     assert.ok(log.includes(`DATA=${box.data}`), log);
+    assert.ok(log.includes(`STATE=${box.state}`), log);
     assert.match(log, /AUTO=1/);
     assert.match(log, /ARG=file\.txt/);
     assert.match(log, /ARG=--clean/);
@@ -247,7 +249,9 @@ test("remove deletes NazoVim bin shims but keeps unrelated executables", () => {
     const other = join(box.shims, "vim");
     writeFileSync(other, "#!/bin/sh\n");
     const foreign = join(box.shims, "other-nvim");
-    link(join(box.root, "real-nvim"), foreign);
+    const foreignTarget = join(box.root, "real-nvim");
+    mkdirSync(foreignTarget);
+    link(foreignTarget, foreign);
 
     const result = run(box, ["remove"]);
     assert.equal(result.status, 0, result.stderr);
@@ -255,6 +259,23 @@ test("remove deletes NazoVim bin shims but keeps unrelated executables", () => {
     assert.equal(lstatSync(nvimLink, { throwIfNoEntry: false }), undefined);
     assert.ok(existsSync(other));
     assert.ok(lstatSync(foreign).isSymbolicLink());
+  } finally {
+    cleanup(box);
+  }
+});
+
+test("remove unlinks a bin junction without touching its target", () => {
+  const box = sandbox();
+  try {
+    const target = join(box.root, "store-nazovim-shim");
+    mkdirSync(target);
+    writeFileSync(join(target, "marker"), "x");
+    link(target, join(box.shims, APPNAME));
+
+    const result = run(box, ["remove"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync(join(box.shims, APPNAME)), false);
+    assert.ok(existsSync(join(target, "marker")));
   } finally {
     cleanup(box);
   }

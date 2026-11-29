@@ -31,9 +31,14 @@ export function dataDir() {
   return join(dataBase(), dataName());
 }
 
+/** Base directory Neovim treats as $XDG_STATE_HOME. */
+export function stateBase() {
+  return process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state");
+}
+
 /** Directory Neovim uses for state (shada, undo, etc.). */
 export function stateDir(appname = APPNAME) {
-  return join(process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state"), dataName(appname));
+  return join(stateBase(), dataName(appname));
 }
 
 export function legacyConfigDir() {
@@ -54,7 +59,8 @@ export function binDir() {
 }
 
 /** Pass the exact bases the launcher deployed into. Without this, Windows
- * nvim falls back to ~/AppData/Local and finds neither config nor plugins. */
+ * nvim falls back to ~/AppData/Local and finds neither config nor plugins —
+ * state included, because Windows appends "-data" to XDG_STATE_HOME too. */
 export function nvimEnvironment() {
   return {
     ...process.env,
@@ -62,5 +68,6 @@ export function nvimEnvironment() {
     NAZOVIM_AUTO_INSTALL: "1",
     XDG_CONFIG_HOME: configBase(),
     XDG_DATA_HOME: dataBase(),
+    XDG_STATE_HOME: stateBase(),
   };
 }
