@@ -3,6 +3,7 @@ import { defineConfig } from 'vitepress'
 const repo = 'https://github.com/NazoVim-org/NazoVim'
 
 export default defineConfig({
+  base: '/NazoVim/',
   lang: 'ja-JP',
   title: 'NazoVim',
   description:
