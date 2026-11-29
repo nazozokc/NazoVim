@@ -40,12 +40,12 @@ function sandbox() {
       nvim,
       [
         "@echo off",
-        `echo APPNAME=%NVIM_APPNAME%>> "%FAKE_NVIM_LOG%"`,
-         `echo CONFIG=%XDG_CONFIG_HOME%>> "%FAKE_NVIM_LOG%"`,
-         `echo DATA=%XDG_DATA_HOME%>> "%FAKE_NVIM_LOG%"`,
-         `echo STATE=%XDG_STATE_HOME%>> "%FAKE_NVIM_LOG%"`,
-         `echo AUTO=%NAZOVIM_AUTO_INSTALL%>> "%FAKE_NVIM_LOG%"`,
-        `for %%A in (%*) do echo ARG=%%~A>> "%FAKE_NVIM_LOG%"`,
+        `echo APPNAME=%NVIM_APPNAME% >> "%FAKE_NVIM_LOG%"`,
+        `echo CONFIG=%XDG_CONFIG_HOME% >> "%FAKE_NVIM_LOG%"`,
+        `echo DATA=%XDG_DATA_HOME% >> "%FAKE_NVIM_LOG%"`,
+        `echo STATE=%XDG_STATE_HOME% >> "%FAKE_NVIM_LOG%"`,
+        `echo AUTO=%NAZOVIM_AUTO_INSTALL% >> "%FAKE_NVIM_LOG%"`,
+        `for %%A in (%*) do echo ARG=%%~A >> "%FAKE_NVIM_LOG%"`,
         "",
       ].join("\r\n"),
     );
