@@ -401,8 +401,6 @@ NazoVim は多くの優れた Neovim プラグインに支えられています�
 - [windwp/nvim-ts-autotag](https://github.com/windwp/nvim-ts-autotag)
 - [zeioth/garbage-day.nvim](https://github.com/zeioth/garbage-day.nvim)
 
-（リストは `apps/nvim/nazoplug-lock.json` およびプラグイン仕様から自動生成）
-
 ## 📄 License
 
 MIT © [NazoVim-org](https://github.com/NazoVim-org)
