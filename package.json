@@ -14,7 +14,13 @@
   ],
   "scripts": {
     "test": "node --test",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "docs:dev": "vitepress dev docs/docs",
+    "docs:build": "vitepress build docs/docs",
+    "docs:preview": "vitepress preview docs/docs"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
   },
   "engines": {
     "node": ">=20"

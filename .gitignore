@@ -1,6 +1,11 @@
 # Nix build result
 result
 
+# Node / docs build
+node_modules/
+docs/docs/.vitepress/dist/
+docs/docs/.vitepress/cache/
+
 # OS files
 .DS_Store
 Thumbs.db
