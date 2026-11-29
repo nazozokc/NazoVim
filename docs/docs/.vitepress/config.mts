@@ -18,6 +18,7 @@ export default defineConfig({
         activeMatch: '/guide/',
       },
       { text: 'キーマップ', link: '/guide/keymaps' },
+      { text: 'プラグイン', link: '/guide/plugins' },
       { text: 'GitHub', link: repo },
     ],
 
@@ -32,6 +33,7 @@ export default defineConfig({
       {
         text: '運用',
         items: [
+          { text: 'プラグイン一覧', link: '/guide/plugins' },
           { text: 'プラグイン管理', link: '/guide/plugin-management' },
           { text: 'カスタマイズ', link: '/guide/customization' },
           { text: 'Nix 連携', link: '/guide/nix' },
