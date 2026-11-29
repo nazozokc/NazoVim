@@ -53,6 +53,8 @@
     "APPNAME",
     "PATHEXT",
     "shellcheck",
+    "winget",
+    "USERPROFILE",
     "EACCES",
     "cquit",
     "startuptime",

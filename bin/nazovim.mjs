@@ -21,7 +21,7 @@ function version() {
 
 /** Show launcher usage. */
 function help() {
-  console.log(`nazovim ${version()} — isolated Neovim configuration
+  console.log(`nazovim ${version()} — isolated Neovim configuration (Linux / macOS / Windows)
 
 Usage:
   npx nazovim [nvim args...]   launch Neovim with NazoVim
@@ -36,6 +36,9 @@ Environment:
   XDG_DATA_HOME                data base (default ~/.local/share)
   XDG_STATE_HOME               state base (default ~/.local/state)
   XDG_BIN_HOME                 shim base (default ~/.local/bin)
+
+Windows: nvim.exe on PATH is detected via PATHEXT (.exe/.cmd/.bat); data and
+state dirs use the "-data" suffix that Windows Neovim appends to NVIM_APPNAME.
 
 Config: ${configDir()}
 Data:   ${dataDir()}

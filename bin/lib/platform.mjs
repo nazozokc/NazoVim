@@ -4,12 +4,23 @@ import { delimiter, extname, join } from "node:path";
 
 export const isWindows = process.platform === "win32";
 
+/** Windows keeps stray quotes in PATH/PATHEXT/NAZOVIM_NVIM from batch files
+ * and registry values; they make otherwise valid paths unresolvable. */
+export function cleanEnvPath(value) {
+  if (!value) return "";
+  if (!isWindows) return value;
+  const trimmed = value.trim();
+  return trimmed.startsWith('"') && trimmed.endsWith('"')
+    ? trimmed.slice(1, -1)
+    : trimmed;
+}
+
 /** PATHEXT entries, normalised with a leading dot. */
 export function executableExtensions() {
   if (!isWindows) return [""];
-  return (process.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
+  return cleanEnvPath(process.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
     .split(";")
-    .map((entry) => entry.trim())
+    .map(cleanEnvPath)
     .filter(Boolean)
     .map((entry) => (entry.startsWith(".") ? entry : `.${entry}`));
 }
@@ -30,11 +41,12 @@ function existing(path) {
 
 /** Resolve name against PATH, or treat it as an explicit path. */
 export function findExecutable(name) {
-  if (!name) return null;
-  if (name.includes("/") || name.includes("\\")) {
-    const candidates = isWindows && !extname(name)
-      ? executableExtensions().map((extension) => `${name}${extension}`)
-      : [name];
+  const executable = cleanEnvPath(name);
+  if (!executable) return null;
+  if (executable.includes("/") || executable.includes("\\")) {
+    const candidates = isWindows && !extname(executable)
+      ? executableExtensions().map((extension) => `${executable}${extension}`)
+      : [executable];
     for (const candidate of candidates) {
       const found = existing(candidate);
       if (found) return found;
@@ -43,8 +55,10 @@ export function findExecutable(name) {
   }
 
   for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    const base = cleanEnvPath(dir);
+    if (!base) continue;
     for (const extension of executableExtensions()) {
-      const found = existing(join(dir, `${name}${extension}`));
+      const found = existing(join(base, `${executable}${extension}`));
       if (found) return found;
     }
   }
@@ -56,7 +70,10 @@ export function needsShell(command) {
   return isWindows && [".cmd", ".bat"].includes(extname(command).toLowerCase());
 }
 
-/** SIGHUP cannot be sent to a child process on Windows. */
+/** SIGHUP cannot be sent to a child process on Windows; Ctrl+Break uses
+ * SIGBREAK instead of SIGINT there. */
 export function forwardableSignals() {
-  return isWindows ? ["SIGINT", "SIGTERM"] : ["SIGINT", "SIGTERM", "SIGHUP"];
+  return isWindows
+    ? ["SIGINT", "SIGTERM", "SIGBREAK"]
+    : ["SIGINT", "SIGTERM", "SIGHUP"];
 }

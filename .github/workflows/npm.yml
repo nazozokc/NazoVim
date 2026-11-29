@@ -24,10 +24,11 @@ concurrency:
 
 jobs:
   tarball:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest]
         node-version: [20, 24]
     steps:
       - name: Checkout
@@ -62,16 +63,88 @@ jobs:
 
           mkdir -p "$RUNNER_TEMP/fake-nvim-bin"
           # shellcheck disable=SC2016
-          printf '#!/bin/sh\nprintf "APPNAME=%%s\\nARG=%%s\\n" "$NVIM_APPNAME" "$@" > "$FAKE_NVIM_LOG"\n' > "$RUNNER_TEMP/fake-nvim-bin/nvim"
+          printf '#!/bin/sh\n{ printf "APPNAME=%%s\\nCONFIG=%%s\\nDATA=%%s\\nSTATE=%%s\\n" "$NVIM_APPNAME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"; printf "ARG=%%s\\n" "$@"; } > "$FAKE_NVIM_LOG"\n' > "$RUNNER_TEMP/fake-nvim-bin/nvim"
           chmod +x "$RUNNER_TEMP/fake-nvim-bin/nvim"
 
           PATH="$RUNNER_TEMP/fake-nvim-bin:$PATH" "$RUNNER_TEMP/prefix/node_modules/.bin/nazovim" --clean
           test -f "$XDG_CONFIG_HOME/nazovim/lua/nazoplug/init.lua"
           test -f "$XDG_DATA_HOME/nazovim/nazoplug-lock.json"
           grep -q 'APPNAME=nazovim' "$FAKE_NVIM_LOG"
+          grep -Fq "CONFIG=$XDG_CONFIG_HOME" "$FAKE_NVIM_LOG"
+          grep -Fq "DATA=$XDG_DATA_HOME" "$FAKE_NVIM_LOG"
+          grep -Fq "STATE=$XDG_STATE_HOME" "$FAKE_NVIM_LOG"
           grep -q 'ARG=--clean' "$FAKE_NVIM_LOG"
 
           "$RUNNER_TEMP/prefix/node_modules/.bin/nazovim" remove
           test ! -e "$XDG_CONFIG_HOME/nazovim"
           test ! -e "$XDG_DATA_HOME/nazovim"
           test ! -e "$XDG_STATE_HOME/nazovim"
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 24]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Test launcher
+        run: npm test
+
+      - name: Pack, install and smoke test tarball
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tarball = (npm pack --pack-destination $env:RUNNER_TEMP --silent | Select-Object -Last 1).Trim()
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $prefix = Join-Path $env:RUNNER_TEMP "prefix"
+          npm install --prefix $prefix (Join-Path $env:RUNNER_TEMP $tarball)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $shim = Join-Path $prefix "node_modules\.bin\nazovim.cmd"
+          $version = (& $shim --version | Select-Object -Last 1).Trim()
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = (node -p "require('./package.json').version").Trim()
+          if ($version -ne $expected) { throw "version mismatch: $version (expected $expected)" }
+
+          $fakeBin = Join-Path $env:RUNNER_TEMP "fake-nvim-bin"
+          New-Item -ItemType Directory -Force -Path $fakeBin | Out-Null
+          @'
+          @echo off
+          >>"%FAKE_NVIM_LOG%" echo APPNAME=%NVIM_APPNAME%
+          >>"%FAKE_NVIM_LOG%" echo ARG=%1
+          '@ | Set-Content -Path (Join-Path $fakeBin "nvim.cmd") -Encoding Ascii
+
+          $env:XDG_CONFIG_HOME = Join-Path $env:RUNNER_TEMP "config"
+          $env:XDG_DATA_HOME = Join-Path $env:RUNNER_TEMP "data"
+          $env:XDG_STATE_HOME = Join-Path $env:RUNNER_TEMP "state"
+          $env:XDG_BIN_HOME = Join-Path $env:RUNNER_TEMP "bin"
+          $env:FAKE_NVIM_LOG = Join-Path $env:RUNNER_TEMP "nvim.log"
+          $env:PATH = "$fakeBin;$env:PATH"
+
+          & $shim --clean
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          function Assert-Path($path) { if (-not (Test-Path $path)) { throw "missing: $path" } }
+          Assert-Path (Join-Path $env:XDG_CONFIG_HOME "nazovim\lua\nazoplug\init.lua")
+          Assert-Path (Join-Path $env:XDG_DATA_HOME "nazovim-data\nazoplug-lock.json")
+
+          $log = Get-Content $env:FAKE_NVIM_LOG -Raw
+          if ($log -notmatch 'APPNAME=nazovim') { throw "unexpected APPNAME: $log" }
+          if ($log -notmatch 'ARG=--clean') { throw "argv not forwarded: $log" }
+
+          & $shim remove
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Test-Path (Join-Path $env:XDG_CONFIG_HOME "nazovim")) { throw "config not removed" }
+          if (Test-Path (Join-Path $env:XDG_DATA_HOME "nazovim-data")) { throw "data not removed" }
+          if (Test-Path (Join-Path $env:XDG_STATE_HOME "nazovim-data")) { throw "state not removed" }
