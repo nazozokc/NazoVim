@@ -403,4 +403,4 @@ NazoVim は多くの優れた Neovim プラグインに支えられています�
 
 ## 📄 License
 
-MIT © [NazoVim-org](https://github.com/NazoVim-org)
+MIT © [nazozokc](https://github.com/nazozokc)
